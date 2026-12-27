@@ -1,13 +1,14 @@
 import json, os, cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFont
-W = os.path.join(os.environ["VLOG_SRC"], "YouTube_Vlog_Final", "_work")
+W = os.path.join(os.environ["VLOG_SRC"], os.environ.get("VLOG_OUT", "YouTube_Vlog_Final"), "_work")
 meta = json.load(open(os.path.join(W, "meta.json"), encoding="utf-8"))
-EXCL = set(os.environ.get("VLOG_EXCLUDE", "").split(","))  # file stems to skip, e.g. IMG_0001,IMG_0002
+EXCL = set(x.strip().upper() for x in os.environ.get("VLOG_EXCLUDE", "").split(","))
+DATES = tuple(os.environ.get("VLOG_DATES", "").split(",")) if os.environ.get("VLOG_DATES") else ("",)  # e.g. 2023:04 or 2023:04:02,2023:04:03  # file stems to skip, e.g. IMG_0001,IMG_0002
 rows = []
 for r in meta:
     st, ext = os.path.splitext(r["FileName"])
-    if ext.upper() not in (".HEIC", ".JPG", ".JPEG") or not r.get("t", "").startswith("2023:04") or st.upper() in EXCL: continue
-    if "Screenshot" in r.get("UserComment", "") or r.get("Model") is None: continue
+    if ext.upper() not in (".HEIC", ".HEIF", ".JPG", ".JPEG", ".PNG") or not r.get("t", "").startswith(DATES) or st.upper() in EXCL: continue
+    if "Screenshot" in str(r.get("UserComment", "")): continue   # phone screenshots
     p = os.path.join(W, "thumbs", st + ".jpg")
     im = cv2.imread(p)
     if im is None: continue

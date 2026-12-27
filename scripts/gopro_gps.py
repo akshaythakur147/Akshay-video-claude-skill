@@ -1,5 +1,5 @@
 import subprocess as sp, json, os, re, sys, datetime
-FF = os.environ.get("FFMPEG", "ffmpeg")  # path to ffmpeg (set FFMPEG env var if not on PATH)
+FF = os.environ.get("FFMPEG") or __import__("shutil").which("ffmpeg") or "ffmpeg"  # set FFMPEG if not on PATH
 D = os.environ["VLOG_SRC"]
 rows = json.load(open(sys.argv[1]))
 out = {}

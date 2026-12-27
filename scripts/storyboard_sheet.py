@@ -7,7 +7,12 @@ from PIL import Image, ImageDraw, ImageFont
 which = os.environ.get("WHICH", "film")
 B._LBL.clear(); shots, _ = B.film() if which == "film" else B.trailer()
 out = os.path.join(E.WORK, "sheets", "board"); os.makedirs(out, exist_ok=True)
-font = ImageFont.truetype("arial.ttf", 17); tw, th = 320, 180; cols, rows = 6, 5
+def _font(sz):
+    for f in ("arial.ttf", "DejaVuSans.ttf", "/System/Library/Fonts/Helvetica.ttc", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"):
+        try: return ImageFont.truetype(f, sz)
+        except OSError: pass
+    return ImageFont.load_default()
+font = _font(17); tw, th = 320, 180; cols, rows = 6, 5
 tiles = []
 for i, s in enumerate(shots):
     mid = (s.tin + s.tout) / 2

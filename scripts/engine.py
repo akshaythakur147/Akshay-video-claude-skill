@@ -6,9 +6,10 @@ import subprocess as sp, numpy as np, cv2, os, json, math, sys
 from scipy.io import wavfile
 from scipy import signal
 
-FF = os.environ.get("FFMPEG", "ffmpeg")  # path to ffmpeg (set FFMPEG env var if not on PATH)
+FF = os.environ.get("FFMPEG") or __import__("shutil").which("ffmpeg") or "ffmpeg"  # set FFMPEG if not on PATH
 SRC = os.environ["VLOG_SRC"]  # footage folder
-ROOT = os.path.join(SRC, "YouTube_Vlog_Final")
+OUT_NAME = os.environ.get("VLOG_OUT", "YouTube_Vlog_Final")
+ROOT = os.path.join(SRC, OUT_NAME)
 WORK = os.path.join(ROOT, "_work")
 MUSIC = os.path.join(ROOT, "03_Project_Assets", "music")
 FONTS = os.path.join(ROOT, "03_Project_Assets", "graphics", "fonts")
@@ -30,15 +31,28 @@ GRADES = {
 import glob as _glob, json as _json
 STILLS = os.path.join(WORK, "stills")
 _META = None
-def meta(cid):
+VIDEO_EXT = (".mp4", ".mov", ".m4v", ".mkv", ".avi", ".mts")
+def _load_meta():
     global _META
     if _META is None:
-        _META = {os.path.splitext(x["FileName"])[0].upper(): x for x in _json.load(open(os.path.join(WORK, "meta.json"), encoding="utf-8")) if x["FileName"].upper().endswith(".MOV")}
-    return _META.get("IMG_" + cid.upper() if not cid.startswith(("S:", "Q:")) else "", {})
+        rows = _json.load(open(os.path.join(WORK, "meta.json"), encoding="utf-8"))
+        _META = {}
+        for x in rows:
+            if x["FileName"].lower().endswith(VIDEO_EXT):
+                stem = os.path.splitext(os.path.basename(x["FileName"]))[0].upper()
+                _META[stem] = x
+                if stem.startswith("IMG_"): _META.setdefault(stem[4:], x)   # iPhone: "1234" == IMG_1234
+    return _META
+def meta(cid):
+    """cid = file stem (e.g. GH011316, IMG_1234 or just 1234); "S:name"/"Q:name" = prepared still/flip-book."""
+    if cid.startswith(("S:", "Q:")): return {}
+    return _load_meta().get(cid.upper(), {})
 def clip_path(cid):
     if cid.startswith("S:"): return os.path.join(STILLS, cid[2:] + ".jpg")
     if cid.startswith("Q:"): return os.path.join(STILLS, cid[2:] + ".mp4")
-    return os.path.join(SRC, f"IMG_{cid}.MOV")
+    m = meta(cid)
+    if not m: raise KeyError(f"clip {cid} not in meta.json - run discover.py first")
+    return os.path.join(SRC, m["FileName"])
 def is_still(cid): return cid.startswith("S:")
 def is_hlg(cid): return meta(cid).get("TransferCharacteristics") in (16, 18)
 def is_portrait(cid):

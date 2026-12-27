@@ -2,7 +2,8 @@ import subprocess as sp, json, os, sys, re
 import numpy as np, cv2
 sys.path.insert(0, os.path.dirname(__file__))
 from engine import FF, WORK, ROOT
-FP = FF.replace("ffmpeg.exe", "ffprobe.exe")
+import shutil
+FP = os.environ.get("FFPROBE") or shutil.which("ffprobe") or os.path.join(os.path.dirname(FF), "ffprobe")
 name = sys.argv[1]  # vlog | trailer
 mp4 = os.path.join(ROOT, "02_Full_Vlog", os.environ.get("VLOG_FILM", "Vlog.mp4")) if name == "vlog" else os.path.join(ROOT, "01_Trailer", os.environ.get("VLOG_TRAILER", "Trailer_30sec.mp4"))
 edl = json.load(open(os.path.join(WORK, f"{name}_edl.json"), encoding="utf-8"))

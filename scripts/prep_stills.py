@@ -3,15 +3,15 @@ import os, io, sys, json, subprocess as sp
 import numpy as np
 from PIL import Image, ImageOps, ImageFilter, ImageCms, ImageEnhance
 import pillow_heif; pillow_heif.register_heif_opener()
-SRC = os.environ["VLOG_SRC"]; W = os.path.join(SRC, "YouTube_Vlog_Final", "_work"); OUT = os.path.join(W, "stills")
-FF = os.environ.get("FFMPEG", "ffmpeg")  # path to ffmpeg (set FFMPEG env var if not on PATH)
+SRC = os.environ["VLOG_SRC"]; W = os.path.join(SRC, os.environ.get("VLOG_OUT", "YouTube_Vlog_Final"), "_work"); OUT = os.path.join(W, "stills")
+FF = os.environ.get("FFMPEG") or __import__("shutil").which("ffmpeg") or "ffmpeg"  # set FFMPEG if not on PATH
 os.makedirs(OUT, exist_ok=True)
 SRGB = ImageCms.createProfile("sRGB")
 META = {os.path.splitext(x["FileName"])[0].upper(): x for x in json.load(open(os.path.join(W, "meta.json"), encoding="utf-8"))}
 FILES = {os.path.splitext(f)[0].upper(): f for f in os.listdir(SRC) if os.path.splitext(f)[1].upper() in (".HEIC", ".JPG", ".JPEG", ".PNG")}
 
 def load(stem):
-    key = ("IMG_" + stem).upper()
+    key = stem.upper() if stem.upper() in FILES else ("IMG_" + stem).upper()
     im = Image.open(os.path.join(SRC, FILES[key]))
     icc = im.info.get("icc_profile")
     im = ImageOps.exif_transpose(im).convert("RGB")
@@ -76,7 +76,7 @@ def burst(lo, hi, t0, t1, every=1, portrait=True):
         try: num = int(k[4:8])
         except ValueError: continue
         t = m.get("t", "")
-        if lo <= num <= hi and t0 <= t[11:19] <= t1 and t.startswith("2023:04"):
+        if lo <= num <= hi and t0 <= t[11:19] <= t1:
             out.append((t, k[4:]))
     out.sort()
     return [s for _, s in out][::every]

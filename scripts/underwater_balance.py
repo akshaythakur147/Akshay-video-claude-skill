@@ -1,8 +1,8 @@
 """Automatic underwater colour balance: per-shot channel levels from sampled frames (LRV proxies)."""
 import os, json, subprocess as sp, numpy as np, cv2
-FF = os.environ.get("FFMPEG", "ffmpeg")  # path to ffmpeg (set FFMPEG env var if not on PATH)
+FF = os.environ.get("FFMPEG") or __import__("shutil").which("ffmpeg") or "ffmpeg"  # set FFMPEG if not on PATH
 D = os.environ["VLOG_SRC"]
-CACHE = os.path.join(D, "YouTube_Vlog_Final", "_work", "uw_levels.json")
+CACHE = os.path.join(D, os.environ.get("VLOG_OUT", "YouTube_Vlog_Final"), "_work", "uw_levels.json")
 _cache = json.load(open(CACHE)) if os.path.exists(CACHE) else {}
 
 def src_for(cid):

@@ -1,9 +1,9 @@
 import json, os, subprocess, sys, cv2, numpy as np
-FF = os.environ.get("FFMPEG", "ffmpeg")  # path to ffmpeg (set FFMPEG env var if not on PATH)
-SRC = os.environ["VLOG_SRC"]; W = os.path.join(SRC, "YouTube_Vlog_Final", "_work")
+FF = os.environ.get("FFMPEG") or __import__("shutil").which("ffmpeg") or "ffmpeg"  # set FFMPEG if not on PATH
+SRC = os.environ["VLOG_SRC"]; W = os.path.join(SRC, os.environ.get("VLOG_OUT", "YouTube_Vlog_Final"), "_work")
 OUT = os.path.join(W, "sheets", "strips"); os.makedirs(OUT, exist_ok=True)
 m = json.load(open(os.path.join(W, "meta.json"), encoding="utf-8"))
-mov = [x for x in m if x["FileName"].upper().endswith(".MOV")]
+mov = [x for x in m if x.get("kind") == "video" or x["FileName"].lower().endswith((".mp4", ".mov", ".m4v", ".mkv"))]
 def ct(x): return (x.get("CreateDate") or x.get("CreationDate") or "")
 mov.sort(key=ct)
 TW, TH = 240, 135
@@ -25,7 +25,7 @@ for x in mov:
     n = 6; ts = [dur * (i + 0.5) / n for i in range(n)]
     fr = [grab(path, t, 0) for t in ts]
     lab = np.zeros((TH, 200, 3), np.uint8)
-    cv2.putText(lab, x["FileName"][4:8], (8, 45), 0, 1.3, (255, 255, 255), 2)
+    cv2.putText(lab, os.path.splitext(x["FileName"])[0][-8:], (8, 45), 0, 0.9, (255, 255, 255), 2)
     cv2.putText(lab, ct(x)[11:16], (8, 85), 0, 0.9, (200, 200, 200), 2)
     cv2.putText(lab, "%.0fs" % dur, (8, 120), 0, 0.9, (0, 220, 255), 2)
     rows.append(np.hstack([lab] + fr))

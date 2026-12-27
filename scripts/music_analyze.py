@@ -1,5 +1,5 @@
 import librosa, numpy as np, glob, os, json, sys
-M = os.path.join(os.environ["VLOG_SRC"], "YouTube_Vlog_Final", "03_Project_Assets", "music")
+M = os.path.join(os.environ["VLOG_SRC"], os.environ.get("VLOG_OUT", "YouTube_Vlog_Final"), "03_Project_Assets", "music")
 out = {}
 for f in sorted(glob.glob(os.path.join(M, "*.mp3"))):
     y, sr = librosa.load(f, sr=22050, mono=True)
